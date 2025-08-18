@@ -199,16 +199,13 @@ def inference(model_id,lora_path,input_image,save_path,prompts):
             # Save result
             output.images[0].save(save_path + f"{i}.png")
     else:
-        pipe = StableDiffusionPipeline.from_pretrained(
-            model_id,
-            torch_dtype=torch.float16
-        )
+        pipe = StableDiffusionPipeline.from_pretrained(model_id,torch_dtype=torch.float16,device_map="auto")
 
         # Load your LoRA weights
         pipe.load_lora_weights(lora_path)
 
         # Move pipeline to GPU
-        pipe.to("cuda")
+        #pipe.to("cuda")
         for i,prompt in enumerate(tqdm(prompts)):
             output = pipe(
                 prompt=prompt,
