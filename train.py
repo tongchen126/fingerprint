@@ -180,7 +180,7 @@ def inference(model_id,lora_path,input_image,save_path,prompts):
         )
 
         # Load your LoRA weights
-        pipe.load_lora_weights(lora_path)
+        pipe.unet = PeftModel.from_pretrained(pipe.unet, lora_path, is_trainable=False)
 
         # Move pipeline to GPU
         pipe.to("cuda")
@@ -199,13 +199,13 @@ def inference(model_id,lora_path,input_image,save_path,prompts):
             # Save result
             output.images[0].save(save_path + f"{i}.png")
     else:
-        pipe = StableDiffusionPipeline.from_pretrained(model_id,torch_dtype=torch.float16,device_map="auto")
+        pipe = StableDiffusionPipeline.from_pretrained(model_id,torch_dtype=torch.float16)
 
         # Load your LoRA weights
-        pipe.load_lora_weights(lora_path)
+        pipe.unet = PeftModel.from_pretrained(pipe.unet, lora_path, is_trainable=False)
 
         # Move pipeline to GPU
-        #pipe.to("cuda")
+        pipe.to("cuda")
         for i,prompt in enumerate(tqdm(prompts)):
             output = pipe(
                 prompt=prompt,
@@ -219,7 +219,7 @@ def train(model_id,data_dir,epochs,batch_size=10,device=0,desired_dtype=torch.fl
     unet = UNet2DConditionModel.from_pretrained(model_id, subfolder="unet", torch_dtype=desired_dtype)
 
     unet = get_peft_model(unet, LoraConfig(
-        r=4, lora_alpha=16, target_modules=["to_q", "to_k", "to_v"], bias="none"
+        r=16, lora_alpha=16, target_modules=["to_q", "to_k", "to_v"], bias="none"
     ))
     tokenizer = CLIPTokenizer.from_pretrained(model_id, subfolder="tokenizer")
     text_encoder = CLIPTextModel.from_pretrained(model_id, subfolder="text_encoder", torch_dtype=desired_dtype)
@@ -303,7 +303,7 @@ def train(model_id,data_dir,epochs,batch_size=10,device=0,desired_dtype=torch.fl
             sobel_loss = cal_sobel_edge_mse_loss(decoded_images.float(), pixel_values.float())
             ssim_loss = cal_ssim_loss(decoded_images.float(), pixel_values.float())
             mse_loss = F.mse_loss(decoded_images.float(), pixel_values.float())
-            loss = style_loss + 0.6 * sobel_loss + 0.4 * ssim_loss + 1 * mse_loss * ((epochs - epoch) / epochs)
+            loss = style_loss + 0.5 * sobel_loss + 0.4 * ssim_loss + 0.1 * mse_loss
             loss.backward()
             optimizer.step()
             optimizer.zero_grad()
@@ -328,7 +328,7 @@ if __name__ == "__main__":
     model_save_path = "saved_path/" + cur_date
     img_save_path = "tmp/" + cur_date + '/'
     os.makedirs(img_save_path,exist_ok=True)
-    train(model_id, "./data/",epochs=50,batch_size=8,device=1,model_save_path=model_save_path,img_save_path=img_save_path,use_control_net_for_training=True)
+    train(model_id, "./data/",epochs=50,batch_size=10,device=0,model_save_path=model_save_path,img_save_path=img_save_path,use_control_net_for_training=True)
     img_inference_save_path = img_save_path + f'inference/'
     os.makedirs(img_inference_save_path)
     all_prompts = generate_fingerprint_prompts()
