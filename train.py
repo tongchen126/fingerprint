@@ -191,13 +191,17 @@ def train(model_id,data_dir,epochs,batch_size=10,device=0,desired_dtype=torch.fl
 
 if __name__ == "__main__":
     #model_id = "runwayml/stable-diffusion-v1-5"
+    device = 0
     model_id = "/root/workspace/PycharmProjects/hw_fingerprint/saved_path/converted-fingerprint-lora"
-    cur_date = str(datetime.datetime.now())
+    cur_date = str(datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S"))
     model_save_path = "saved_path/" + cur_date
     img_save_path = "tmp/" + cur_date + '/'
+    os.makedirs(model_save_path,exist_ok=True)
     os.makedirs(img_save_path,exist_ok=True)
-    train(model_id, "./data/",epochs=50,batch_size=8,device=0,model_save_path=model_save_path,img_save_path=img_save_path,use_control_net_for_training=True)
+    log_git_changes(model_save_path+'/git.log')
+    train(model_id, "./data/",epochs=50,batch_size=8,device=device,model_save_path=model_save_path,img_save_path=img_save_path,use_control_net_for_training=True)
+    
     img_inference_save_path = img_save_path + f'inference/'
     os.makedirs(img_inference_save_path)
     all_prompts = generate_fingerprint_prompts()
-    inference(model_id,model_save_path,None,img_inference_save_path,all_prompts)
+    inference(model_id,model_save_path,None,img_inference_save_path,all_prompts,device)

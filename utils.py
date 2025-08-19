@@ -26,6 +26,10 @@ from torchvision import transforms
 from peft import PeftModel
 from datasets import load_dataset
 
+def log_git_changes(path):
+    os.system(f"git log -1 > {path}")
+    os.system(f"git diff >> {path}")
+    
 def generate_fingerprint_prompts(
     acquisition_types=["rolled", "slap", "swipe", "contactless", "latent"],
     classes=["whorl", "plain arch", "tented arch", "left loop", "right loop"],
